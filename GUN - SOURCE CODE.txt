@@ -1,0 +1,252 @@
+A. SOURCE CODE:
+1. BULLET SCRIPT
+using UnityEngine;
+public class Bullet : MonoBehaviour
+{
+[Header("Bullet Settings")]
+public float speed = 60f;
+public float lifeTime = 5f;
+private Rigidbody rb;
+void Start()
+{
+rb = GetComponent<Rigidbody>();
+// Move bullet forward using physics
+rb.velocity = transform.forward * speed;
+// Destroy bullet automatically after some time
+Destroy(gameObject, lifeTime);
+}
+void OnCollisionEnter(Collision collision)
+{
+// Check if the object hit has the "Target" tag
+if (collision.gameObject.CompareTag("Target"))
+{
+Debug.Log(" Target Hit Successfully!");
+}
+else
+{
+Debug.Log("Hit: " + collision.gameObject.name);
+}
+// Destroy bullet after collision
+Destroy(gameObject);
+}
+}
+
+
+2. PISTOL CODE
+
+using UnityEngine;
+using UnityEngine.XR;
+using UnityEngine.XR.Interaction.Toolkit;
+public class VRPistol : MonoBehaviour
+{
+[Header("Gun Setup")]
+public Transform firePoint;
+public GameObject bulletPrefab;
+[Header("Haptics")]
+public float vibrationIntensity = 0.7f;
+public float vibrationDuration = 0.1f;
+private XRGrabInteractable grabInteractable;
+private XRBaseController controller;
+void Awake()
+{
+grabInteractable = GetComponent<XRGrabInteractable>();
+}
+void OnEnable()
+{
+grabInteractable.selectEntered.AddListener(OnGrab);
+grabInteractable.selectExited.AddListener(OnRelease);
+}
+void OnDisable()
+{
+grabInteractable.selectEntered.RemoveListener(OnGrab);
+grabInteractable.selectExited.RemoveListener(OnRelease);
+}
+void Update()
+{
+if (controller != null)
+{
+if (controller.activateInteractionState.active)
+{
+Shoot();
+}
+}
+}
+void Shoot()
+{
+Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
+SendHaptics();
+}
+void SendHaptics()
+{
+if (controller != null)
+{
+controller.SendHapticImpulse(vibrationIntensity, vibrationDuration);
+}
+}
+void OnGrab(SelectEnterEventArgs args)
+{
+controller = args.interactorObject.transform.GetComponent<XRBaseController>();
+}
+void OnRelease(SelectExitEventArgs args)
+{
+controller = null;
+}
+}
+
+3. AR RIFLE CODE
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
+public class VRARifle : MonoBehaviour
+{
+[Header("Gun Setup")]
+public Transform firePoint;
+public GameObject bulletPrefab;
+[Header("Fire Settings")]
+public float fireRate = 0.1f; // faster shooting
+private float nextFireTime = 0f;
+[Header("Haptics")]
+public float vibrationIntensity = 0.4f;
+public float vibrationDuration = 0.05f;
+private XRGrabInteractable grabInteractable;
+private XRBaseController controller;
+void Awake()
+{
+grabInteractable = GetComponent<XRGrabInteractable>();
+}
+void OnEnable()
+{
+grabInteractable.selectEntered.AddListener(OnGrab);
+grabInteractable.selectExited.AddListener(OnRelease);
+}
+void OnDisable()
+{
+grabInteractable.selectEntered.RemoveListener(OnGrab);
+grabInteractable.selectExited.RemoveListener(OnRelease);
+}
+void Update()
+{
+if (controller != null && controller.activateInteractionState.active)
+{
+if (Time.time >= nextFireTime)
+{
+nextFireTime = Time.time + fireRate;
+Shoot();
+}
+}
+}
+void Shoot()
+{
+Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
+SendHaptics();
+}
+void SendHaptics()
+{
+if (controller != null)
+{
+controller.SendHapticImpulse(vibrationIntensity, vibrationDuration);
+}
+}
+void OnGrab(SelectEnterEventArgs args)
+{
+controller = args.interactorObject.transform.GetComponent<XRBaseController>();
+}
+void OnRelease(SelectExitEventArgs args)
+{
+controller = null;
+}
+}
+
+4.
+SNIPER RIFLE CODE
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
+public class VRSniperRifle : MonoBehaviour
+{
+[Header("Gun Setup")]
+public Transform firePoint;
+public GameObject bulletPrefab;
+[Header("Fire Settings")]
+public float fireDelay = 1.0f; // slow firing
+private float lastFireTime = 0f;
+private bool triggerReleased = true;
+[Header("Haptics")]
+public float vibrationIntensity = 1.0f;
+public float vibrationDuration = 0.2f;
+private XRGrabInteractable grabInteractable;
+private XRBaseController controller;
+void Awake()
+{
+grabInteractable = GetComponent<XRGrabInteractable>();
+}
+void OnEnable()
+{
+grabInteractable.selectEntered.AddListener(OnGrab);
+grabInteractable.selectExited.AddListener(OnRelease);
+}
+void OnDisable()
+{
+grabInteractable.selectEntered.RemoveListener(OnGrab);
+grabInteractable.selectExited.RemoveListener(OnRelease);
+}
+void Update()
+{
+if (controller != null)
+{
+if (controller.activateInteractionState.active)
+{
+if (triggerReleased && Time.time >= lastFireTime + fireDelay)
+{
+Shoot();
+lastFireTime = Time.time;
+triggerReleased = false;
+}
+}
+else
+{
+triggerReleased = true; // reset when trigger released
+}
+}
+}
+void Shoot()
+{
+Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
+SendHaptics();
+}
+void SendHaptics()
+{
+if (controller != null)
+{
+controller.SendHapticImpulse(vibrationIntensity, vibrationDuration);
+}
+}
+void OnGrab(SelectEnterEventArgs args)
+{
+controller = args.interactorObject.transform.GetComponent<XRBaseController>();
+}
+void OnRelease(SelectExitEventArgs args)
+{
+controller = null;
+}
+}
+
+5.CANVAS CODE
+using UnityEngine;
+public class GameManager : MonoBehaviour
+{
+[Header("UI")]
+public GameObject startPanel;
+[Header("Gameplay")]
+public GameObject pistol;
+private bool gameStarted = false;
+public void StartGame()
+{
+startPanel.SetActive(false);
+pistol.SetActive(true);
+gameStarted = true;
+Debug.Log("Training Started!");
+}
+public bool IsGameStarted()
+{
+return gameStarted;
+}
+}
